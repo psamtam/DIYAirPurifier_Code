@@ -9,7 +9,10 @@ bool rawPressed(uint8_t pin) { return BUTTONS_ACTIVE_LOW ? digitalRead(pin) == L
 void initialiseButton(ButtonState &b) {
   bool p = rawPressed(b.pin);
   b.stablePressed = p; b.lastRawPressed = p; b.rawChangedAt = millis();
-  b.pressedAt = 0; b.longPressFired = false;
+  b.pressedAt = millis();
+  // A button already down during initialization is consumed until it is
+  // released, rather than being treated as a long press from millis() == 0.
+  b.longPressFired = p;
 }
 
 // Returns true only on a debounced press/release edge.
@@ -67,12 +70,29 @@ void renderStandbyDisplay();
 
 void enterStandby(bool explicitRequest) {
   if (menuEditing) cancelConfigEdit();
-  delayTimers[0].cancel(); delayTimers[1].cancel();
   if (explicitRequest) {
     config.defaultFanSpeed = fanSpeed;
     config.defaultLedBrightness = ledBrightness;
     saveConfig();
   }
+  if (explicitRequest && ledFadeLevel && config.ledFadeDurationCs) {
+    delayTimers[0].cancel(); delayTimers[1].cancel();
+    standbyPending = true;
+    fanSpeed = 0;
+    ledBrightness = 0;
+    setFanPWM(0);
+    setRelay(false);
+    setPmsPower(false);
+    setBacklight(false);
+    uiState = MAIN_DISPLAY;
+    menuEditing = false;
+    dateEditing = false;
+    outputsOffSinceMs = 0;
+    requestLedFade(0, (uint32_t)config.ledFadeDurationCs * 10UL);
+    return;
+  }
+  delayTimers[0].cancel(); delayTimers[1].cancel();
+  standbyPending = false;
   fanSpeed = 0;
   ledBrightness = 0;
   setFanPWM(0);
@@ -107,9 +127,13 @@ void wakeFromStandby() {
 
 void adjustActiveOutput(int16_t delta) {
   if (!delta) return;
-  if (uiState == FAN_ADJUSTMENT) fanSpeed = constrain((int)fanSpeed + delta, 0, 100);
-  else if (uiState == LED_ADJUSTMENT) ledBrightness = constrain((int)ledBrightness + delta, 0, 100);
-  applyOutputs();
+  if (uiState == FAN_ADJUSTMENT) {
+    fanSpeed = constrain((int)fanSpeed + delta, 0, 100);
+    applyFanOutput();
+  } else if (uiState == LED_ADJUSTMENT) {
+    ledBrightness = constrain((int)ledBrightness + delta, 0, 100);
+    applyLedOutputImmediately();
+  }
   if (fanSpeed == 0 && ledBrightness == 0) { if (!outputsOffSinceMs) outputsOffSinceMs = millis(); }
   else outputsOffSinceMs = 0;
 }
@@ -139,7 +163,7 @@ void checkDelayTimers(uint32_t now) {
     if (!delayTimers[target].expired(now)) continue;
     delayTimers[target].cancel();
     if (target == 0) { fanSpeed = 0; applyFanOutput(); }
-    else { ledBrightness = 0; applyLedOutput(); }
+    else beginLedRateLimitedOff();
   }
 }
 

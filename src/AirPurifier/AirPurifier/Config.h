@@ -20,6 +20,8 @@ struct Config {
   uint8_t ledPresets[PRESET_COUNT];
   uint8_t defaultFanSpeed;
   uint8_t defaultLedBrightness;
+  uint8_t ledFadeDurationCs;
+  uint8_t ledFadeRateCsPerPercent;
 };
 
 #endif

@@ -115,10 +115,12 @@ void processEncoder() {
       aboutPage = (aboutPage - (delta % 6) + 6) % 6;
       drawAboutPage();
     }
-    else if (menuPage == 1 || menuPage == 2 || menuPage == 3 || menuPage == 4 || menuPage == 5) {
+    else if (menuPage == 1 || menuPage == 2 || menuPage == 3 || menuPage == 4 || menuPage == 5 || menuPage == 10) {
       if (!menuEditing && (menuPage == 1 || menuPage == 2)) {
         uint8_t maxItems = menuPage == 1 ? 6 : 4;
         submenuIndex = (submenuIndex - delta % maxItems + maxItems) % maxItems;
+      } else if (!menuEditing && menuPage == 10) {
+        submenuIndex = (submenuIndex - delta % 2 + 2) % 2;
       } else if (!menuEditing && (menuPage == 4 || menuPage == 5)) {
         editingPresetIndex = (editingPresetIndex - delta % PRESET_COUNT + PRESET_COUNT) % PRESET_COUNT;
       } else handleMenuEncoder(delta);

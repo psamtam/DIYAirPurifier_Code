@@ -39,7 +39,7 @@ void setup() {
     lcdLine(1, "Load UI programmer");
     return; // Outputs were set OFF before the bus was initialised.
   }
-  lcdLine(0, uiText(47)); lcdLine(1, uiText(82));
+  lcdLine(0, uiText(82)); lcdLine(1, ""); lcdLine(2, uiText(47)); lcdLine(3, uiText(90)); 
 
   sensorAttemptMs[0] = sensorAttemptMs[1] = millis() - SENSOR_RETRY_MS;
   pollSensorRecovery(millis()); pollSensorRecovery(millis());
@@ -72,12 +72,10 @@ void setup() {
   lastMenuActivityMs = now;
   outputsOffSinceMs = (fanSpeed == 0 && ledBrightness == 0) ? now : 0;
 
-  lcdLine(0, uiText(83));
-  lcdLine(1, ahtOK ? uiText(84) : uiText(85));
-  lcdLine(2, bmpOK ? uiText(86) : uiText(87));
-  lcdLine(3, rtcOK ? uiText(88) : uiText(89));
-  delay(900); // Short one-time startup notice only.
   renderDisplay();
+  // Button 3 may have been pressed during the startup notice. Re-baseline it
+  // before the main loop so that hold cannot immediately enter standby.
+  initialiseButton(button3);
 }
 
 // Sleep for one 8-second watchdog interval while in standby. The watchdog
@@ -139,6 +137,11 @@ void standbyPowerDownOnce() {
 
 void loop() {
   if (!uiAssetsOK) return;
+  updateLedFade(millis());
+  if (standbyPending) {
+    standbyPowerDownOnce();
+    return;
+  }
   pollEncoder();
   pollSensorRecovery(millis());
   pollAhtMeasurement(millis());
@@ -146,6 +149,7 @@ void loop() {
   processButtons();
   processEncoder();
   checkTimers(millis());
+  updateLedFade(millis());
   pollEncoder();
   processEncoder();
 

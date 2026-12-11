@@ -29,10 +29,16 @@ void setSettingValue(SettingId id, int value) {
   }
 }
 
-int settingStep(SettingId id) { return id == SET_STANDBY_SENSOR ? 8 : 1; }
+int settingStep(SettingId id) {
+  if (id == SET_STANDBY_SENSOR) return 8;
+  if (id == SET_LED_FADE_DURATION || id == SET_LED_FADE_RATE) return 5;
+  return 1;
+}
 const char *settingName(SettingId id) {
   if (id == SET_ADJUSTMENT_TIMEOUT) return uiText(91);
   if (id == SET_MENU_TIMEOUT) return uiText(92);
+  if (id == SET_LED_FADE_DURATION) return "Fade duration";
+  if (id == SET_LED_FADE_RATE) return "Delay-off fade (s/%)";
   return uiText(id < 8 ? 1 + id : 9);
 }
 
@@ -101,9 +107,11 @@ void drawMenu() {
     case 3: item = PSTR("Power"); break;
     case 4: item = PSTR("Fan Presets"); break;
     case 5: item = PSTR("LED Presets"); break;
-    case 6: item = PSTR("Status"); break;
-    case 7: item = PSTR("About"); break;
-    default: item = PSTR("Factory Reset"); break;
+    case 6: item = PSTR("LED Fades"); break;
+    case 7: item = PSTR("Status"); break;
+    case 8: item = PSTR("About"); break;
+    case 9: item = PSTR("Factory Reset"); break;
+    default: item = PSTR("LED Fades"); break;
   }
   strncpy_P(line + 2, item, 18);
   line[20] = '\0';
@@ -168,6 +176,19 @@ void drawPowerSettings() {
   drawSettingValue(b);
 }
 
+void drawLedFadeSettings(uint8_t idx) {
+  SettingId id = idx == 0 ? SET_LED_FADE_DURATION : SET_LED_FADE_RATE;
+  char b[21];
+  char format[12];
+  lcdLine(0, "---- LED FADES -----");
+  lcdLine(1, settingName(id));
+  uint8_t value = (uint8_t)getSettingValue(id);
+  if (id == SET_LED_FADE_DURATION) strcpy_P(format, PSTR("%u.%02us"));
+  else strcpy_P(format, PSTR("%u.%02us/%%"));
+  tinyFormat_P(b, sizeof(b), format, (unsigned int)(value / 100), (unsigned int)(value % 100));
+  drawSettingValue(b);
+}
+
 void drawPresetEditor(bool fan, uint8_t idx) {
   char b[21];
   lcdLine(0, fan ? uiText(40) : uiText(41));
@@ -216,6 +237,7 @@ void renderMenuPage() {
   if (menuPage == 0) drawMenu();
   else if (menuPage == 8) drawDateEditor();
   else if (menuPage == 9) drawFactoryResetPage();
+  else if (menuPage == 10) drawLedFadeSettings(submenuIndex);
   else if (menuPage == 1) drawDisplaySettings(submenuIndex);
   else if (menuPage == 2) drawSensorSettings(submenuIndex);
   else if (menuPage == 3) drawPowerSettings();
@@ -253,6 +275,11 @@ void handleMenuEncoder(int delta) {
     else setSettingValue(id, getSettingValue(id) + delta * settingStep(id));
     return;
   }
+  if (menuPage == 10 && menuEditing) {
+    SettingId id = submenuIndex == 0 ? SET_LED_FADE_DURATION : SET_LED_FADE_RATE;
+    setSettingValue(id, getSettingValue(id) + delta * settingStep(id));
+    return;
+  }
   if (menuPage == 3 && menuEditing) { setSettingValue(SET_AUTO_STANDBY, config.autoStandbyTimeoutMinutes + delta); return; }
   if ((menuPage == 4 || menuPage == 5) && menuEditing) {
     uint8_t *arr = menuPage == 4 ? config.fanPresets : config.ledPresets;
@@ -271,9 +298,10 @@ void enterSelectedMenuItem() {
     case 3: menuPage = 3; break;
     case 4: menuPage = 4; editingFanPreset = true; break;
     case 5: menuPage = 5; editingFanPreset = false; break;
-    case 6: menuPage = 6; break;
-    case 7: menuPage = 7; aboutPage = 0; break;
-    case 8: menuPage = 9; break;
+    case 6: menuPage = 10; break;
+    case 7: menuPage = 6; break;
+    case 8: menuPage = 7; aboutPage = 0; break;
+    case 9: menuPage = 9; break;
   }
   noteUserActivity();
 }
