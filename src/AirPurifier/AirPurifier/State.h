@@ -17,8 +17,7 @@ bool rtcOK = false;
 bool eepromOK = false;
 
 const uint32_t EEPROM_MAGIC = 0x53616D54UL; // "SamT"
-const uint32_t PREVIOUS_EEPROM_MAGIC = 0x41505246UL; // "APRF"
-const uint16_t EEPROM_VERSION = 2;
+const uint16_t EEPROM_VERSION = 3;
 const uint16_t EEPROM_TIME_FORMAT_ADDRESS = 128;
 const uint8_t EEPROM_TIME_FORMAT_MARKER = 0xA7;
 bool use24HourClock = true;
@@ -27,6 +26,11 @@ bool clockFormatSaveFailed = false;
 Config config;
 uint8_t fanSpeed = DEFAULT_FAN_SPEED;
 uint8_t ledBrightness = DEFAULT_LED_BRIGHTNESS;
+uint16_t ledFadeLevel = 0; // Current perceptual level in hundredths of a percent.
+uint16_t ledFadeStartLevel = 0, ledFadeTargetLevel = 0;
+uint32_t ledFadeStartedMs = 0, ledFadeDurationMs = 0;
+bool ledFadeActive = false;
+bool standbyPending = false;
 
 // Current readings and freshness/error state
 int16_t temperatureC = 0; // tenths of a degree C
@@ -120,7 +124,7 @@ uint8_t dateMenuIndex = 0;
 bool dateEditing = false;
 
 // Menu pages: Date & Time, Display, Sensors, Power, Fan Presets, LED Presets, Status, About
-const uint8_t MENU_ITEM_COUNT_ACTUAL = 9;
+const uint8_t MENU_ITEM_COUNT_ACTUAL = 10;
 
 // PMS parser
 uint8_t pmsFrame[32];

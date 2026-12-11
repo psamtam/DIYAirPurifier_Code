@@ -7,6 +7,7 @@ Firmware for a 5 V, 16 MHz ATmega32U4 board with a 20×4 I²C LCD. It controls t
 - Reads temperature and humidity from an AHT20, pressure from a BMP280, particle concentrations from a PMS7003, and time from a DS3231.
 - Alternates the home display between environmental readings and PM1.0, PM2.5, and PM10. Pressure is shown in hPa to five decimal places. This is display precision; the BMP280 is configured for normal operation with pressure oversampling ×16, whose typical pressure resolution is 0.16 Pa (0.0016 hPa). 
 - Provides independent fan and LED delay-off timers, configurable presets, backlight and inactivity timeouts, automatic standby, and sensor recovery after read failures.
+- Maps LED percentage to PWM with the CIE 1931 lightness curve. LED startup, standby wake, and preset changes use a configurable fade duration; the LED delay-off timer uses a configurable rate-limited fade-out.
 - The PM sensor supports Off, On, and Auto modes. Auto follows fan state while operating, and the PM sensor is always off in standby.
 - In menus, scrolling down advances through selections; while editing, the encoder changes the selected value.
 - Stores settings in the AT24C32 external EEPROM. UI text is stored in the same EEPROM, separately from settings.
